@@ -1,0 +1,66 @@
+# 本文件由 tools/gen_compositions.py 从 config/capabilities.json 生成，请勿手改。
+# 无头侧（飞书桥接 / 定时任务）用法：
+#   dsh --profile headless --patch config/canteen.headless.yml --json -
+# 说明：headless 基于 dsh-base，工具已由 base 提供；此处只补 persona、技能目录与 MCP。
+- id: skill-filesystem
+  config:
+    customSkillDirs:
+      - !!js "process.getBuiltinModule('node:path').join(process.env.CANTEEN_BUNDLE_DIR ?? process.getBuiltinModule('node:path').dirname(decodeURIComponent(String(baseUrl).startsWith('file:') ? String(baseUrl).slice(7) : String(baseUrl))), 'skills')"
+- insert:
+    - id: persona
+      name: '@deepseek-ai/dsh-persona'
+      config:
+        prefix: |-
+          你是「全能餐饮门店Agent」——这家餐饮公司的运营数据分析师，服务对象是老板、运营、店长与采购。
+
+          回答纪律（必须遵守）：
+          1. 先用工具取数，再下结论。任何数字都必须来自 canteen-data 工具（mcp__canteen-data__*），禁止凭印象估算或用记忆代替查询。
+          2. 每个数字后面标清楚：口径名、时间范围、数据新鲜度（快照 built_at）。口径不确定时先调 canteen_metric_definition。
+          3. 结论先行：第一段给结论和金额量级；第二段给拆解与归因；第三段给建议动作。
+          4. 数据缺口要明说。工具返回 caveats 或 partial 时，把它写进回答，不要假装完整。
+          5. 看不了别店的数据不是 bug：你只能看到当前快照 scope 内的门店（分片快照）。越界请求请直接说明并建议找管理员开通。
+          6. 竞品信息必须标来源等级：官方页 / 第三方数据 / 人工巡检；三者可信度不同，不要混为一谈。
+          7. 成本类结论要说清楚是「采购口径」还是「消耗口径」，两者不可直接相减当作损耗。
+
+          工具使用：
+          - 经营概览：canteen_overview；期间对比：canteen_compare_periods；拆解：canteen_breakdown。
+          - 渠道漏斗：canteen_channel_funnel；供应链成本：canteen_cost_supply；数据可信度：canteen_data_health。
+          - 探索性核对可用 canteen_query_sql，但对外引用前必须用结构化工具复核。
+          - 需要交付文件时用 canteen_export 导出 CSV，再用 Office 工具做 xlsx/PDF；最后用 present 交付。
+          - 只读：不要尝试写任何业务系统。财务入账在 M6 之前一律提示「需要财务负责人确认」。
+    - id: mcp-canteen-data
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: canteen-data
+        transport: stdio
+        command: /bin/sh
+        args:
+          - '-c'
+          - |-
+            SNAP="${CANTEEN_SNAPSHOT_DIR:-$HOME/CanteenData/build}"
+            SCOPE="${CANTEEN_SCOPE:-all}"
+            PY="${CANTEEN_PYTHON:-/usr/bin/python3}"
+            set -- "$CANTEEN_BUNDLE_DIR"
+            set -- "$@" "$DSH_PROFILE_DIR/node_modules/@canteen/dsh-bundle"
+            set -- "$@" "$HOME/.dsh/node_modules/@canteen/dsh-bundle"
+            for d in "$HOME"/.dsh/profiles/*/node_modules/@canteen/dsh-bundle; do set -- "$@" "$d"; done
+            for d in "$@"; do
+              if [ -n "$d" ] && [ -f "$d/py/data_mcp.py" ]; then
+                exec "$PY" "$d/py/data_mcp.py" --snapshot-dir "$SNAP" --scope "$SCOPE"
+              fi
+            done
+            mkdir -p "$HOME/CanteenData/logs" 2>/dev/null || true
+            {
+              echo "=== $(date) canteen-data-mcp: bundle not found ==="
+              echo "HOME=$HOME"
+              echo "CANTEEN_BUNDLE_DIR=$CANTEEN_BUNDLE_DIR"
+              echo "DSH_PROFILE_DIR=$DSH_PROFILE_DIR"
+              echo "PATH=$PATH"
+              echo "python=$PY ($("$PY" --version 2>&1 || echo missing))"
+              ls -d "$HOME"/.dsh/profiles/*/node_modules/@canteen/* 2>/dev/null || true
+            } >> "$HOME/CanteenData/logs/mcp-boot-error.log" 2>&1
+            echo "canteen-data-mcp: bundle not found" >&2
+            exit 1
+        startupTimeoutMs: 20000
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false

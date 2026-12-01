@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- canteen 内网 npm 私服（Verdaccio），KeepAlive 常驻。
+     安装：cp ops/launchd/com.canteen.registry.plist ~/Library/LaunchAgents/
+           launchctl load ~/Library/LaunchAgents/com.canteen.registry.plist
+     若仓库不在 /Volumes/咸鱼/... 请改下面两处路径。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.canteen.registry</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-lc</string>
+    <string>exec npx --yes verdaccio@6 --config "$HOME/CanteenData/registry/config.yaml"</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/xianyu/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>npm_config_cache</key>
+    <string>/Users/xianyu/CanteenData/registry/npm-cache</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <key>StandardOutPath</key>
+  <string>/Users/xianyu/CanteenData/registry/logs/verdaccio.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/xianyu/CanteenData/registry/logs/verdaccio.launchd.err.log</string>
+</dict>
+</plist>

@@ -1,0 +1,167 @@
+{
+  "$comment": "经营口径唯一真源。任何回答里的数字都必须能指回这里的某一条。effective_from 用于口径变更留痕。",
+  "version": "1.0.0-draft",
+  "status": "draft（待业务负责人确认后改为 confirmed）",
+  "time_defaults": {
+    "week_start": "monday",
+    "biz_day": "营业日：门店打烊时间前的交易归当日，跨零点按营业日归属",
+    "timezone": "Asia/Shanghai",
+    "comparison": "默认与上一个等长周期比较；月报默认与上月、去年同期比较"
+  },
+  "metrics": [
+    {
+      "name": "revenue_net",
+      "label": "净营业额",
+      "unit": "元",
+      "definition": "实收净额合计：订单金额扣除退款后的实际收入，不含平台补贴。",
+      "formula": "SUM(fact_order.net_amount) - SUM(fact_order.refund_amount)",
+      "includes": ["堂食", "自提", "外卖", "团购核销"],
+      "excludes": ["平台补贴", "未核销团购预收"],
+      "owner": "运营负责人"
+    },
+    {
+      "name": "revenue_gross",
+      "label": "营业额（含折含退）",
+      "unit": "元",
+      "definition": "按原价计的营业额，用于与平台后台口径对齐。",
+      "formula": "SUM(fact_order.gross_amount)",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "order_count",
+      "label": "订单数",
+      "unit": "单",
+      "definition": "有效订单数（status 非 closed/refunded 全额退）。",
+      "formula": "COUNT(*) FROM fact_order WHERE status IN ('paid','partial_refunded','unknown')",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "ticket_avg",
+      "label": "客单价",
+      "unit": "元/单",
+      "definition": "净营业额 ÷ 有效订单数。",
+      "formula": "revenue_net / order_count",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "channel_gmv_share",
+      "label": "渠道 GMV 占比",
+      "unit": "%",
+      "definition": "各渠道净额占全渠道净额比例；渠道口径以 dim_channel 为准。",
+      "formula": "SUM(net_amount) BY channel_id / total",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "platform_fee_ratio",
+      "label": "平台佣金率",
+      "unit": "%",
+      "definition": "平台佣金 ÷ 该渠道 GMV（不含配送费）。",
+      "formula": "SUM(platform_fee) / SUM(gross_amount) BY channel_id",
+      "owner": "财务负责人"
+    },
+    {
+      "name": "platform_subsidy",
+      "label": "平台补贴",
+      "unit": "元",
+      "definition": "平台承担部分的补贴金额，不计入我方收入。",
+      "formula": "SUM(fact_order.subsidy) + SUM(fact_channel_daily.subsidy)",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "funnel_cvr",
+      "label": "外卖转化率",
+      "unit": "%",
+      "definition": "下单数 ÷ 进店数；进店数来自平台后台，非订单库。",
+      "formula": "SUM(fact_channel_daily.orders) / SUM(fact_channel_daily.visits)",
+      "caveat": "曝光/进店只有平台后台有；缺失时该指标不可用，不得用订单数反推"
+    },
+    {
+      "name": "deal_redeem_rate",
+      "label": "团购核销率",
+      "unit": "%",
+      "definition": "核销份数 ÷ 售出份数。收入按核销时点确认。",
+      "formula": "SUM(deal_redeemed) / SUM(deal_sold)",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "refund_rate",
+      "label": "退款率",
+      "unit": "%",
+      "definition": "退款金额 ÷ 营业额（含折含退）。",
+      "formula": "SUM(refund_amount) / SUM(gross_amount)",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "rating",
+      "label": "门店评分",
+      "unit": "分",
+      "definition": "平台展示评分；不同平台不同算法，禁止跨平台平均。",
+      "formula": "fact_channel_daily.rating（按平台分别展示）",
+      "caveat": "跨平台平均无意义"
+    },
+    {
+      "name": "item_contribution",
+      "label": "菜品贡献度",
+      "unit": "元",
+      "definition": "单品毛利额 = 销售额 - 标准成本，按降序排名。",
+      "formula": "SUM(amount - qty*cost_standard) BY item_id",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "gross_margin_standard",
+      "label": "理论毛利率",
+      "unit": "%",
+      "definition": "(净营业额 - 标准成本) ÷ 净营业额。标准成本来自成本卡。",
+      "formula": "(revenue_net - SUM(qty*cost_standard)) / revenue_net",
+      "owner": "财务负责人"
+    },
+    {
+      "name": "cost_variance",
+      "label": "成本差异",
+      "unit": "元",
+      "definition": "实际成本（采购/出库口径） - 理论成本（成本卡口径）。正数=超耗。",
+      "formula": "actual_cogs - standard_cogs",
+      "caveat": "必须与盘点差异一起看，单看差异会误判"
+    },
+    {
+      "name": "waste_rate",
+      "label": "损耗率",
+      "unit": "%",
+      "definition": "损耗金额 ÷ 领用金额；损耗来自盘点差异与报损单。",
+      "formula": "loss_amount / issue_amount",
+      "owner": "采购负责人"
+    },
+    {
+      "name": "inventory_turnover",
+      "label": "库存周转天数",
+      "unit": "天",
+      "definition": "期末库存 ÷ 日均出库成本。",
+      "formula": "ending_inventory / (cogs / days)",
+      "owner": "采购负责人"
+    },
+    {
+      "name": "purchase_price_index",
+      "label": "采购价指数",
+      "unit": "指数",
+      "definition": "同 SKU 加权采购价相对基期的比值，用于监控涨价。",
+      "formula": "SUM(qty*unit_price) / SUM(qty*base_price)",
+      "owner": "采购负责人"
+    },
+    {
+      "name": "member_repurchase",
+      "label": "会员复购率",
+      "unit": "%",
+      "definition": "期间内消费 ≥2 次的会员数 ÷ 有消费会员数。",
+      "formula": "COUNT(member having >=2 days) / COUNT(distinct member)",
+      "owner": "运营负责人"
+    },
+    {
+      "name": "hours_mix",
+      "label": "时段结构",
+      "unit": "%",
+      "definition": "各小时订单/营业额占比，用于排班与人力配置。",
+      "formula": "GROUP BY hour(ts)",
+      "caveat": "仅在订单含时间戳时可用"
+    }
+  ]
+}

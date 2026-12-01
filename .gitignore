@@ -1,0 +1,20 @@
+# 数据与产物：绝不进 git
+data/
+exports/
+*.sqlite
+*.sqlite-journal
+*.csv
+news/
+# Python
+__pycache__/
+*.pyc
+# macOS / 云盘同步产生的影子文件
+._*
+.DS_Store
+# 本机环境
+.env
+dist/
+
+# 真实禁词表（本地保存，不提交）
+config/privacy-blocklist.local.txt
+config/privacy-blocklist.txt

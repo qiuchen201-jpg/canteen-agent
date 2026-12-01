@@ -1,0 +1,41 @@
+{
+  "$comment": "飞书多维表格「报销」表的读取契约。字段名为 Bitable 视图中的列名，映射到 fact_expense_reimburse 列。只读，不回写。",
+  "version": 1,
+  "table": {
+    "app_token_env": "FEISHU_BITABLE_APP_TOKEN",
+    "table_id_env": "FEISHU_BITABLE_REIMBURSE_TABLE_ID",
+    "view_id_env": "FEISHU_BITABLE_REIMBURSE_VIEW_ID",
+    "sync": "每日 + 月结窗口内每小时；按 record_id 幂等，字段变更保留版本"
+  },
+  "fields": {
+    "record_id": {"from": "record_id", "type": "string", "required": true},
+    "applicant": {"from": "申请人", "type": "string"},
+    "department": {"from": "部门", "type": "string"},
+    "store_name": {"from": "门店", "type": "string", "note": "空表示公司本部，映射到 store_id 时记录到例外"},
+    "expense_type": {"from": "费用类型", "type": "string", "required": true, "note": "枚举见 expense_types"},
+    "amount_gross": {"from": "价税合计", "type": "number", "required": true},
+    "tax_amount": {"from": "税额", "type": "number"},
+    "invoice_no": {"from": "发票号码", "type": "string"},
+    "occurred_on": {"from": "费用发生日期", "type": "date", "required": true, "note": "期间归属的默认依据"},
+    "approved_on": {"from": "审批通过日期", "type": "date"},
+    "paid_on": {"from": "支付日期", "type": "date"},
+    "approval_status": {"from": "审批状态", "type": "string", "required": true, "enum": ["通过", "审批中", "驳回", "作废"]},
+    "pay_status": {"from": "支付状态", "type": "string", "required": true, "enum": ["已支付", "待支付", "无需支付"]},
+    "pay_method": {"from": "支付方式", "type": "string"},
+    "counterparty": {"from": "收款方", "type": "string"},
+    "memo": {"from": "事由", "type": "string"},
+    "attachment_url": {"from": "附件", "type": "string"}
+  },
+  "expense_types": [
+    "食材采购", "包材耗材", "房租物业", "水电燃气", "人力薪酬", "平台佣金",
+    "营销推广", "差旅交通", "办公行政", "维修保养", "设备采购", "税费", "其他"
+  ],
+  "ingest_rules": {
+    "include": "approval_status = 通过",
+    "pay_status": "已支付入当期；待支付记应付（fin_journal 负债侧）",
+    "exclude": ["审批中", "驳回", "作废"],
+    "idempotency_key": "record_id",
+    "unmapped_store": "进 fin_exception，待人工指定成本中心，不阻断其它行"
+  },
+  "notes": "Bitable 可能新增列：新增列不进契约则忽略并告警；已映射列改名会让该行缺必填，进例外队列而不是静默丢弃。"
+}

@@ -1,0 +1,49 @@
+{
+  "$comment": "财务审批人与其权限。已确认：财务负责人 = 老板 + 你（2 人）。任一确认即可，但必须留痕；确认码一次性、10 分钟有效。",
+  "version": 1,
+  "confirmed_at": "2026-12-01",
+  "principals": [
+    {
+      "id": "principal-boss",
+      "name": "老板",
+      "role": "approver",
+      "can": ["view_finance", "view_all_stores", "confirm_draft", "post", "close_period", "adjust"]
+    },
+    {
+      "id": "principal-founder",
+      "name": "你（项目负责人）",
+      "role": "approver",
+      "can": ["view_finance", "view_all_stores", "confirm_draft", "post", "close_period", "adjust"]
+    },
+    {
+      "id": "principal-accountant",
+      "name": "（若有）外部代账/会计",
+      "role": "reviewer",
+      "can": ["view_finance"],
+      "note": "只读；如需要其复核，再加 confirm_draft（不加 post/close）"
+    }
+  ],
+  "policy": {
+    "confirmation": "single_approver",
+    "confirmation_note": "两位任一确认即可推进；不要求双签（避免月结被一个人出差卡住）。若要改双签，把 policy.confirmation 改为 dual_approver。",
+    "confirmation_code": {
+      "digits": 6,
+      "ttl_minutes": 10,
+      "single_use": true,
+      "typed_by_human": true
+    },
+    "close_requires": [
+      "report_generated",
+      "trial_balance_balanced",
+      "revenue_recon_passed",
+      "inventory_rollforward_passed",
+      "exceptions_resolved_or_explicitly_accepted"
+    ],
+    "lock_effect": "锁账后原期间不可改；修正一律走下一期间的调整分录，并在报表附注列示。",
+    "audit": "每次 confirm/post/close/adjust 写 fin_audit：谁、何时、对哪张单、改了什么、确认码哈希。"
+  },
+  "unresolved": [
+    "两位审批人是否需要分权：例如「单笔 > 5 万必须老板确认」。如需，加 policy.amount_thresholds。",
+    "是否需要外部会计只读账号的飞书身份映射。"
+  ]
+}

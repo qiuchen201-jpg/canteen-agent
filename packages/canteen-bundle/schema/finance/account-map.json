@@ -1,0 +1,29 @@
+{
+  "$comment": "源单据 → 科目的映射规则。命中顺序：从上到下，第一条 match 成功即用；都不中进 fin_exception。confidence < 0.8 的一律进例外队列待人工确认。",
+  "version": "0.1.0-draft",
+  "rules": [
+    {"mapping_id": "r001", "source_type": "pos_revenue", "match_field": "channel", "match_pattern": "dine_in", "account_code": "6001", "confidence": 1.0},
+    {"mapping_id": "r002", "source_type": "pos_revenue", "match_field": "channel", "match_pattern": "takeaway_self", "account_code": "6002", "confidence": 1.0},
+    {"mapping_id": "r003", "source_type": "pos_revenue", "match_field": "channel", "match_pattern": "mt_waimai|tb_shangou|elm", "account_code": "6003", "confidence": 1.0},
+    {"mapping_id": "r004", "source_type": "pos_revenue", "match_field": "channel", "match_pattern": "dy_groupbuy", "account_code": "6004", "confidence": 1.0},
+    {"mapping_id": "r005", "source_type": "pos_revenue", "match_field": "channel", "match_pattern": ".*", "account_code": "6001", "confidence": 0.5, "note": "未知渠道：低置信，进例外"},
+    {"mapping_id": "r010", "source_type": "platform_fee", "match_field": "channel", "match_pattern": ".*", "account_code": "6601", "confidence": 1.0},
+    {"mapping_id": "r020", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "食材采购|包材耗材", "account_code": "6401", "confidence": 0.9},
+    {"mapping_id": "r021", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "房租物业", "account_code": "6603", "confidence": 1.0},
+    {"mapping_id": "r022", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "水电燃气", "account_code": "6604", "confidence": 1.0},
+    {"mapping_id": "r023", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "人力薪酬", "account_code": "6605", "confidence": 1.0},
+    {"mapping_id": "r024", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "营销推广", "account_code": "6602", "confidence": 1.0},
+    {"mapping_id": "r025", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "差旅交通", "account_code": "6609", "confidence": 1.0},
+    {"mapping_id": "r026", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "办公行政|其他", "account_code": "6606", "confidence": 0.9},
+    {"mapping_id": "r027", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "维修保养", "account_code": "6607", "confidence": 1.0},
+    {"mapping_id": "r028", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "设备采购", "account_code": "1601", "confidence": 0.7, "note": "可能是固定资产也可能费用化，进例外"},
+    {"mapping_id": "r029", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "平台佣金", "account_code": "6601", "confidence": 1.0},
+    {"mapping_id": "r030", "source_type": "reimburse", "match_field": "expense_type", "match_pattern": "税费", "account_code": "2221", "confidence": 0.9},
+    {"mapping_id": "r040", "source_type": "manual", "match_field": "expense_type", "match_pattern": ".*", "account_code": "6610", "confidence": 0.4, "note": "手工凭证必须显式指定科目，不依赖默认"}
+  ],
+  "cost_center_rules": {
+    "from_store_id": "有 store_id 直接使用",
+    "from_store_name": "报销表门店列 → dim_store.name 模糊匹配（去空格、忽略括注）；命中不唯一进例外",
+    "fallback": "公司本部"
+  }
+}

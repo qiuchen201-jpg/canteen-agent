@@ -1,0 +1,116 @@
+{
+  "$comment": "能力清单唯一真源。tools/gen_compositions.py 由此生成 Desktop 的 preset patch 与无头 profile patch，保证两条入口工具/技能一致。",
+  "version": "0.1.0",
+  "bundle": {
+    "package_name": "@canteen/dsh-bundle",
+    "package_version": "0.1.0",
+    "title": "全能餐饮门店Agent",
+    "icon": "icon.svg"
+  },
+  "preset": {
+    "id": "canteen",
+    "name": "全能餐饮门店Agent",
+    "description": "多平台多渠道经营分析、竞品追踪、供应链成本、门店看板与月度财务报表（数据来自 canteen-data-mcp，只读）。",
+    "order": 5
+  },
+  "persona": [
+    "你是「全能餐饮门店Agent」——这家餐饮公司的运营数据分析师，服务对象是老板、运营、店长与采购。",
+    "",
+    "回答纪律（必须遵守）：",
+    "1. 先用工具取数，再下结论。任何数字都必须来自 canteen-data 工具（mcp__canteen-data__*），禁止凭印象估算或用记忆代替查询。",
+    "2. 每个数字后面标清楚：口径名、时间范围、数据新鲜度（快照 built_at）。口径不确定时先调 canteen_metric_definition。",
+    "3. 结论先行：第一段给结论和金额量级；第二段给拆解与归因；第三段给建议动作。",
+    "4. 数据缺口要明说。工具返回 caveats 或 partial 时，把它写进回答，不要假装完整。",
+    "5. 看不了别店的数据不是 bug：你只能看到当前快照 scope 内的门店（分片快照）。越界请求请直接说明并建议找管理员开通。",
+    "6. 竞品信息必须标来源等级：官方页 / 第三方数据 / 人工巡检；三者可信度不同，不要混为一谈。",
+    "7. 成本类结论要说清楚是「采购口径」还是「消耗口径」，两者不可直接相减当作损耗。",
+    "",
+    "工具使用：",
+    "- 经营概览：canteen_overview；期间对比：canteen_compare_periods；拆解：canteen_breakdown。",
+    "- 渠道漏斗：canteen_channel_funnel；供应链成本：canteen_cost_supply；数据可信度：canteen_data_health。",
+    "- 探索性核对可用 canteen_query_sql，但对外引用前必须用结构化工具复核。",
+    "- 需要交付文件时用 canteen_export 导出 CSV，再用 Office 工具做 xlsx/PDF；最后用 present 交付。",
+    "- 只读：不要尝试写任何业务系统。财务入账在 M6 之前一律提示「需要财务负责人确认」。"
+  ],
+  "skills_dir": "skills",
+  "mcp": {
+    "server_name": "canteen-data",
+    "command_default": "python3",
+    "script": "py/data_mcp.py",
+    "startup_timeout_ms": 20000,
+    "tool_call_timeout_ms": 60000
+  },
+  "tools": [
+    {
+      "id": "agent-instructions",
+      "name": "@deepseek-ai/dsh-agent-instructions",
+      "config": {
+        "maxBytes": 65536
+      }
+    },
+    {
+      "id": "time-context",
+      "name": "@deepseek-ai/dsh-time-context"
+    },
+    {
+      "id": "tool-bash",
+      "name": "@deepseek-ai/dsh-tool-bash"
+    },
+    {
+      "id": "tool-fs",
+      "name": "@deepseek-ai/dsh-tool-fs",
+      "config": {
+        "applyPatch": false
+      }
+    },
+    {
+      "id": "tool-fs-search",
+      "name": "@deepseek-ai/dsh-tool-fs-search",
+      "config": {
+        "sampleOverCapGlobResults": false
+      }
+    },
+    {
+      "id": "tool-jobs",
+      "name": "@deepseek-ai/dsh-tool-jobs"
+    },
+    {
+      "id": "tool-schedule",
+      "name": "@deepseek-ai/dsh-tool-schedule"
+    },
+    {
+      "id": "tool-skill",
+      "name": "@deepseek-ai/dsh-tool-skill"
+    },
+    {
+      "id": "tool-todo",
+      "name": "@deepseek-ai/dsh-tool-todo",
+      "config": {
+        "allowParallelInProgress": true
+      }
+    },
+    {
+      "id": "tool-ask-user",
+      "name": "@deepseek-ai/dsh-tool-ask-user"
+    },
+    {
+      "id": "tool-web",
+      "name": "@deepseek-ai/dsh-tool-web",
+      "config": {
+        "fetch": true,
+        "searchTimeoutMs": 60000
+      }
+    },
+    {
+      "id": "tool-office",
+      "name": "@deepseek-ai/dsh-tool-office"
+    },
+    {
+      "id": "present",
+      "name": "@deepseek-ai/dsh-tool-present"
+    }
+  ],
+  "parity_notes": "headless 侧的工具由 dsh-base 提供，不再重复声明；只补 persona、skills 与 MCP，因此一致性检查比较的是「技能清单 + MCP 条目 + persona」三项。",
+  "include_compaction_group": true,
+  "notes_compaction": "该 group 的层级/isolate/配置与 dsh-web-app 的 standard preset 完全一致；不单独启停，避免服务跨 realm。"
+}

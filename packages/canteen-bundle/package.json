@@ -1,0 +1,28 @@
+{
+  "name": "@canteen/dsh-bundle",
+  "version": "0.1.1",
+  "private": true,
+  "description": "全能餐饮门店Agent：数据工具（MCP）+ 口径与业务流程技能 + Agent Preset",
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.2.2-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "cordis.patch.yml",
+    "skills",
+    "py",
+    "contracts",
+    "schema",
+    "docs",
+    "icon.svg"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent-preset": "*",
+    "@deepseek-ai/dsh-mcp-client": "*"
+  }
+}

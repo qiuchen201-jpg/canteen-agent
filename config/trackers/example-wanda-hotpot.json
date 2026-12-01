@@ -1,0 +1,37 @@
+{
+  "id": "wanda-hotpot",
+  "brand": "海底捞",
+  "category": "火锅",
+  "enabled": true,
+  "stores": [
+    {
+      "name": "海底捞(万达店)",
+      "my_store_id": "S01",
+      "urls": {
+        "dianping": "https://www.dianping.com/shop/example-wanda-haidilao",
+        "meituan": "https://www.meituan.com/shop/example-wanda-haidilao",
+        "douyin": "https://www.douyin.com/poi/example-wanda-haidilao"
+      }
+    },
+    {
+      "name": "凑凑(万达店)",
+      "my_store_id": "S01",
+      "urls": {
+        "dianping": "https://www.dianping.com/shop/example-wanda-coucou"
+      }
+    }
+  ],
+  "focus": ["price_band", "deal_structure", "rating", "review_topics", "new_items"],
+  "cadence": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0",
+  "sources_priority": ["official_page", "manual_screenshot"],
+  "delivery": {
+    "feishu_group": "oc_REPLACE_ME",
+    "report": "weekly_summary",
+    "dashboard": true,
+    "alert_thresholds": {"price_drop_pct": 10, "rating_drop": 0.3}
+  },
+  "evidence_policy": {"require_url": true, "require_capture_time": true},
+  "notes": "示例配置：链接为占位符，飞书群 ID 需替换。用来演示 canteen_tracker_validate 的校验与结构。",
+  "created_by": "example",
+  "created_at": "2026-12-01T00:00:00+08:00"
+}

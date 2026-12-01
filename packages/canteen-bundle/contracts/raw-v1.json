@@ -1,0 +1,200 @@
+{
+  "$comment": "canteen raw-v1：同事的取数插件与 canteen-etl 之间的唯一接口。只增不改；变更必须升 version 并新增文件。",
+  "version": 1,
+  "layout": {
+    "root": "raw/<source>/<yyyymmdd>/",
+    "rows_file": "<source>_<entity>_<yyyymmdd>_<seq>.ndjson",
+    "manifest_file": "_manifest.json",
+    "encoding": "utf-8",
+    "notes": "一行一个 JSON 对象；空行忽略；_manifest.json 记录本次落地的窗口、行数、校验和与失败项。同一天可多次落地，按 rows_file + _source_run 幂等。"
+  },
+  "sources": ["pos", "mt_groupbuy", "mt_waimai", "tb_shangou"],
+  "channels": ["dine_in", "takeaway_self", "mt_waimai", "tb_shangou", "dy_groupbuy", "elm", "other"],
+  "entities": {
+    "stores": {
+      "description": "门店主数据（全量覆盖）",
+      "required": ["store_id", "name", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string"},
+        "name": {"type": "string"},
+        "city": {"type": "string"},
+        "region": {"type": "string"},
+        "business_type": {"type": "string"},
+        "open_date": {"type": "date"},
+        "seats": {"type": "integer"},
+        "close_time": {"type": "string", "note": "HH:MM，看板触发时间用"},
+        "target_daily": {"type": "number"}
+      }
+    },
+    "suppliers": {
+      "description": "供应商主数据（全量覆盖）",
+      "required": ["vendor_id", "name", "_source_run"],
+      "properties": {
+        "vendor_id": {"type": "string"},
+        "name": {"type": "string"},
+        "category": {"type": "string"}
+      }
+    },
+    "orders": {
+      "description": "订单主单（各源统一口径，不要求字段全等，缺失可留空但必填项不可缺）",
+      "required": ["store_id", "channel", "biz_date", "ts", "amount", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string", "note": "必须能映射到 dim_store"},
+        "channel": {"type": "string", "enum_ref": "channels"},
+        "biz_date": {"type": "date", "note": "营业日 YYYY-MM-DD，跨零点按门店营业日归属"},
+        "ts": {"type": "datetime", "note": "下单/支付时间 ISO-8601 带时区或本地时间"},
+        "order_id": {"type": "string", "note": "源系统单号；缺失时 etl 用 store+ts+amount 生成稳定键"},
+        "status": {"type": "string", "enum": ["paid", "refunded", "partial_refunded", "closed", "unknown"]},
+        "gross_amount": {"type": "number", "note": "原价，单位元"},
+        "discount": {"type": "number"},
+        "amount": {"type": "number", "note": "实收净额；对账以此为准"},
+        "refund_amount": {"type": "number"},
+        "platform_fee": {"type": "number", "note": "平台佣金"},
+        "subsidy": {"type": "number", "note": "平台补贴（我方不承担部分记正数）"},
+        "delivery_fee": {"type": "number"},
+        "member_id": {"type": "string", "note": "原始会员标识，etl 立即哈希，不落原值"},
+        "invoice_no": {"type": "string"}
+      }
+    },
+    "order_items": {
+      "description": "订单明细（品项维度）",
+      "required": ["store_id", "biz_date", "order_id", "item_id", "qty", "amount", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string"},
+        "biz_date": {"type": "date"},
+        "order_id": {"type": "string"},
+        "line_no": {"type": "integer"},
+        "item_id": {"type": "string"},
+        "item_name": {"type": "string"},
+        "category": {"type": "string"},
+        "qty": {"type": "number"},
+        "unit_price": {"type": "number"},
+        "amount": {"type": "number"},
+        "cost_standard": {"type": "number", "note": "标准成本（理论成本），可选"}
+      }
+    },
+    "menu": {
+      "description": "菜单基础资料（全量覆盖）",
+      "required": ["item_id", "item_name", "_source_run"],
+      "properties": {
+        "item_id": {"type": "string"},
+        "item_name": {"type": "string"},
+        "category": {"type": "string"},
+        "spec": {"type": "string"},
+        "list_price": {"type": "number"},
+        "status": {"type": "string", "enum": ["on", "off", "unknown"]}
+      }
+    },
+    "members": {
+      "description": "会员标识（禁止手机号/姓名/地址；只允许哈希标识与等级）",
+      "required": ["member_id", "_source_run"],
+      "properties": {
+        "member_id": {"type": "string"},
+        "level": {"type": "string"},
+        "join_date": {"type": "date"},
+        "store_id": {"type": "string"}
+      }
+    },
+    "channels": {
+      "description": "渠道日报：平台后台才有曝光/进店/转化/评分等指标",
+      "required": ["store_id", "channel", "biz_date", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string"},
+        "channel": {"type": "string", "enum_ref": "channels"},
+        "biz_date": {"type": "date"},
+        "impressions": {"type": "number"},
+        "visits": {"type": "number"},
+        "orders": {"type": "number"},
+        "gmv": {"type": "number"},
+        "net_amount": {"type": "number"},
+        "commission": {"type": "number"},
+        "subsidy": {"type": "number"},
+        "refunds": {"type": "number"},
+        "rating": {"type": "number"},
+        "review_count": {"type": "number"},
+        "deal_sold": {"type": "number", "note": "团购售出份数"},
+        "deal_redeemed": {"type": "number", "note": "团购核销份数"}
+      }
+    },
+    "promos": {
+      "description": "平台活动与投放",
+      "required": ["store_id", "channel", "biz_date", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string"},
+        "channel": {"type": "string", "enum_ref": "channels"},
+        "biz_date": {"type": "date"},
+        "campaign": {"type": "string"},
+        "spend": {"type": "number"},
+        "subsidy": {"type": "number"},
+        "redemptions": {"type": "number"}
+      }
+    },
+    "reviews": {
+      "description": "评价（只保留文本主题与评分，不保留用户标识）",
+      "required": ["store_id", "channel", "biz_date", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string"},
+        "channel": {"type": "string", "enum_ref": "channels"},
+        "biz_date": {"type": "date"},
+        "rating": {"type": "number"},
+        "text": {"type": "string", "note": "可截断；用于主题抽取"},
+        "tags": {"type": "string"}
+      }
+    },
+    "purchase_orders": {
+      "description": "采购单（供应链成本）",
+      "required": ["store_id", "biz_date", "vendor_id", "sku", "qty", "amount", "_source_run"],
+      "properties": {
+        "po_id": {"type": "string"},
+        "store_id": {"type": "string"},
+        "biz_date": {"type": "date"},
+        "vendor_id": {"type": "string"},
+        "sku": {"type": "string"},
+        "qty": {"type": "number"},
+        "unit": {"type": "string"},
+        "unit_price": {"type": "number"},
+        "amount": {"type": "number"},
+        "tax_amount": {"type": "number"},
+        "invoice_no": {"type": "string"}
+      }
+    },
+    "stock_snapshots": {
+      "description": "仓库盘点快照（POS 后台）",
+      "required": ["store_id", "biz_date", "sku", "qty", "_source_run"],
+      "properties": {
+        "store_id": {"type": "string"},
+        "biz_date": {"type": "date"},
+        "sku": {"type": "string"},
+        "qty": {"type": "number"},
+        "unit_cost": {"type": "number"},
+        "amount": {"type": "number"}
+      }
+    },
+    "cost_cards": {
+      "description": "菜品标准成本卡（理论成本）",
+      "required": ["item_id", "sku", "qty", "unit_cost", "_source_run"],
+      "properties": {
+        "item_id": {"type": "string"},
+        "version": {"type": "string"},
+        "sku": {"type": "string"},
+        "qty": {"type": "number"},
+        "unit_cost": {"type": "number"},
+        "effective_from": {"type": "date"}
+      }
+    }
+  },
+  "manifest": {
+    "required": ["version", "source", "window", "rows", "files", "captured_at", "status"],
+    "properties": {
+      "version": {"type": "integer"},
+      "source": {"type": "string", "enum_ref": "sources"},
+      "window": {"type": "array", "items": "date", "note": "[from, to]"},
+      "rows": {"type": "object", "note": "entity -> 行数"},
+      "files": {"type": "array", "items": "string"},
+      "captured_at": {"type": "datetime"},
+      "collector": {"type": "string", "note": "插件名/版本或 manual"},
+      "status": {"type": "string", "enum": ["ok", "partial", "failed"]},
+      "failures": {"type": "array", "note": "抓取失败的窗口或实体"}
+    }
+  }
+}

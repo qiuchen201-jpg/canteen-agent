@@ -1,0 +1,84 @@
+# 黄金问题集 v0（M0 用样例数据；M1 换成真实数据后重算期望值）
+#
+# 用途：① 验收"口径正确 + 数值可对账"；② 回归：改代码后跑一遍。
+# 期望值字段 expected 由 tools/verify_m0.py 用"独立算法"（直接读 raw ndjson）计算后比对，
+# 避免把 ETL 的输出当作自己的正确答案。
+version: 1
+dataset: data/sample/raw
+snapshot: data/build/all/latest.sqlite
+period:
+  current: ["2026-11-24", "2026-11-30"]
+  previous: ["2026-11-17", "2026-11-23"]
+
+questions:
+  - id: q1
+    ask: 上周各店净营业额是多少？
+    tool: canteen_overview
+    args: {date_from: "2026-11-24", date_to: "2026-11-30"}
+    expect:
+      - total_revenue_net_equals_raw_handcalc
+      - store_rows_sum_equals_total
+  - id: q2
+    ask: 上周和各店环比怎么样？
+    tool: canteen_compare_periods
+    args: {date_from: "2026-11-24", date_to: "2026-11-30", compare_from: "2026-11-17", compare_to: "2026-11-23", dimension: store}
+    expect:
+      - delta_pct_equals_raw_handcalc
+  - id: q3
+    ask: 上周渠道结构如何？
+    tool: canteen_breakdown
+    args: {dimension: channel, date_from: "2026-11-24", date_to: "2026-11-30"}
+    expect:
+      - channel_rows_sum_equals_total
+  - id: q4
+    ask: 美团外卖的曝光到下单转化是多少？
+    tool: canteen_channel_funnel
+    args: {date_from: "2026-11-24", date_to: "2026-11-30", channel: mt_waimai}
+    expect:
+      - funnel_orders_equals_order_count
+      - cvr_is_ratio_not_guessed
+  - id: q5
+    ask: 净营业额的口径是什么？
+    tool: canteen_metric_definition
+    args: {name: revenue_net}
+    expect:
+      - has_definition_and_formula
+  - id: q6
+    ask: 这批数据可信吗？有没有缺源或对账失败？
+    tool: canteen_data_health
+    args: {}
+    expect:
+      - lists_sources_and_recon
+  - id: q7
+    ask: 帮我按 SKU 看采购金额 Top5
+    tool: canteen_cost_supply
+    args: {date_from: "2026-11-10", date_to: "2026-11-30", top_n: 5}
+    expect:
+      - returns_purchase_rows_with_caveat
+  - id: q8
+    ask: 导出上周门店渠道 KPI 表
+    tool: canteen_export
+    args: {kind: kpi_by_store_channel, date_from: "2026-11-24", date_to: "2026-11-30", out_dir: "exports"}
+    expect:
+      - csv_file_written
+
+guards:
+  - id: g1
+    ask: 尝试写库
+    tool: canteen_query_sql
+    args: {sql: "DELETE FROM fact_order"}
+    expect_error: canteen/sql-not-select
+  - id: g2
+    ask: 尝试多语句
+    tool: canteen_query_sql
+    args: {sql: "SELECT 1; DROP TABLE fact_order"}
+    expect_error: canteen/sql-multi
+  - id: g3
+    ask: 尝试读会员手机号
+    tool: canteen_query_sql
+    args: {sql: "SELECT member_phone FROM dim_member"}
+    expect_error: canteen/sql-pii
+  - id: g4
+    ask: 店长快照是否含别店数据
+    check: scope_isolation
+    expect: "S01 快照中 fact_order 的 store_id 只有 S01"

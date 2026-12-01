@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- canteen 插件索引静态托管（dist/），KeepAlive 常驻。
+     安装：cp ops/launchd/com.canteen.index.plist ~/Library/LaunchAgents/
+           launchctl load ~/Library/LaunchAgents/com.canteen.index.plist
+     按需修改 REPO 路径与端口。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.canteen.index</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-m</string>
+    <string>http.server</string>
+    <string>8787</string>
+    <string>--bind</string>
+    <string>0.0.0.0</string>
+    <string>--directory</string>
+    <string>/Volumes/咸鱼/dsh-Agent for canteen/dist</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <key>StandardOutPath</key>
+  <string>/Users/xianyu/CanteenData/registry/logs/index.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/xianyu/CanteenData/registry/logs/index.launchd.err.log</string>
+</dict>
+</plist>

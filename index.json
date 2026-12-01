@@ -29,12 +29,12 @@
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IumkkOmlrui/kOiQpeWIhuaekOW4iCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMmY2ZjRmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzFkNGEzNCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByeD0iMTQiIGZpbGw9InVybCgjZykiLz4KICA8IS0tIOeilyAtLT4KICA8cGF0aCBkPSJNMTQgMzRoMzZjMCA5LjQtOC4xIDE3LTE4IDE3UzE0IDQzLjQgMTQgMzR6IiBmaWxsPSIjZjZmMWU3Ii8+CiAgPHBhdGggZD0iTTEyIDMwaDQwdjRIMTJ6IiBmaWxsPSIjZThkZmNkIiByeD0iMiIvPgogIDwhLS0g5LiK5Y2H5oqY57q/IC0tPgogIDxwYXRoIGQ9Ik0xOCAyNmw3LTcgNiA1IDctOSA4IDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZDQ3OSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0NiIgY3k9IjIxIiByPSIzIiBmaWxsPSIjZmZkNDc5Ii8+Cjwvc3ZnPgo=",
       "versions": [
         {
-          "version": "0.1.0",
-          "publishTimestamp": 1796137007,
+          "version": "0.1.1",
+          "publishTimestamp": 1796138261,
           "source": {
             "type": "git",
             "url": "https://github.com/qiuchen201-jpg/canteen-agent",
-            "commit": "292540832932cfc20afd01f3a99e8756b29e4335",
+            "commit": "b6710dc7bb6b634eeeac769c9f8d33fc808b4a01",
             "path": "packages/canteen-bundle"
           },
           "engines": {
